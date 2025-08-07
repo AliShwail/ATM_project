@@ -1,0 +1,681 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <iomanip>
+
+using namespace std;
+const string ClientsFileName = "Clients.txt";
+
+void ShowATM_MainMenuMenue();
+void ShowQuickWithdrawMenue();
+void ShowNormalWithdrawScreen();
+void Login();
+
+struct sClient
+{
+    string AccountNumber;
+    string PinCode;
+    string Name;
+    string Phone;
+    double AccountBalance;
+    bool MarkForDelete = false;
+};
+
+sClient CurrentClient;
+vector <sClient> vClient;
+
+enum enATM_MainMenuOptions
+{
+    QuickWithdraw = 1, NormalWithdraw = 2,
+    Deposit = 3, CheckBalance = 4,
+    Logout = 5,
+};
+enum enQuickWithdrawMenuOptions
+{
+    Twenty = 1, Fifty = 2,
+    OneHundred = 3, TwoHundred = 4,
+    FourHundred = 5, SixHundred = 6,
+    EightHundred = 7, OneThousand = 8,
+    Exit = 9,
+};
+
+
+
+short ReadATM_MainMenuOption() {
+    cout << "Choose what do you want to do? [1 to 5]? ";
+    short Choice = 0;
+    cin >> Choice;
+    return Choice;
+}
+short ReadQuickWithdrawMenuOption() {
+    cout << "Choose what to withdraw from [1] to [9] ? ";
+    short Choice = 0;
+    cin >> Choice;
+    return Choice;
+}
+
+void GoBackToMainMenuMenue() {
+    cout << "\n\nPress any key to go back to Main Menue...";
+    system("pause>0");
+    ShowATM_MainMenuMenue();
+}
+
+void ContinueNormalWithdraw() {
+    cout << "\n\nPress anykey to continue ...";
+    system("pause>0");
+    ShowNormalWithdrawScreen();
+}
+void ContinueQucikWithdraw() {
+    cout << "\n\nPress anykey to continue ...";
+    system("pause>0");
+    ShowQuickWithdrawMenue();
+}
+
+vector<string> SplitString(string S1, string Delim)
+{
+    vector<string> vString;
+    int pos = 0;
+    string sWord; // define a string variable  
+
+    // use find() function to get the position of the delimiters  
+    while ((pos = S1.find(Delim)) != std::string::npos)
+    {
+        sWord = S1.substr(0, pos); // store the word   
+        if (sWord != "")
+        {
+            vString.push_back(sWord);
+        }
+
+        S1.erase(0, pos + Delim.length());  /* erase() until positon and move to next word. */
+    }
+
+    if (S1 != "")
+    {
+        vString.push_back(S1); // it adds last word of the string.
+    }
+
+    return vString;
+
+}
+
+
+sClient ConvertLinetoRecord(string Line, string Seperator = "#//#")
+{
+    sClient Client;
+    vector<string> vClientData;
+    vClientData = SplitString(Line, Seperator);
+
+    Client.AccountNumber = vClientData[0];
+    Client.PinCode = vClientData[1];
+    Client.Name = vClientData[2];
+    Client.Phone = vClientData[3];
+    Client.AccountBalance = stod(vClientData[4]);//cast string to double
+    return Client;
+}
+vector <sClient> LoadCleintsDataFromFile(string FileName)
+{
+    vector <sClient> vClient;
+    fstream MyFile;
+    MyFile.open(FileName, ios::in);//read Mode
+
+    if (MyFile.is_open())
+    {
+        string Line;
+        sClient Client;
+
+        while (getline(MyFile, Line))
+        {
+            Client = ConvertLinetoRecord(Line);
+            vClient.push_back(Client);
+        }
+        MyFile.close();
+    }
+    return vClient;
+}
+
+
+
+
+
+//
+string ConvertRecordToLine(sClient Client, string Seperator = "#//#")
+{
+    string stClientRecord = "";
+    stClientRecord += Client.AccountNumber + Seperator;
+    stClientRecord += Client.PinCode + Seperator;
+    stClientRecord += Client.Name + Seperator;
+    stClientRecord += Client.Phone + Seperator;
+    stClientRecord += to_string(Client.AccountBalance);
+    return stClientRecord;
+}
+void AddDataLineToFile(string FileName, string  stDataLine)
+{
+    fstream MyFile;
+    MyFile.open(FileName, ios::out | ios::app);
+    if (MyFile.is_open())
+    {
+        MyFile << stDataLine << endl;
+        MyFile.close();
+    }
+}
+vector <sClient> SaveCleintsDataToFile(string FileName, vector <sClient>& vClient)
+{
+    fstream MyFile;
+    MyFile.open(FileName, ios::out);//overwrite
+    string DataLine;
+
+    if (MyFile.is_open())
+    {
+        for (sClient C : vClient)
+        {
+
+            DataLine = ConvertRecordToLine(C);
+            MyFile << DataLine << endl;
+
+        }
+        MyFile.close();
+    }
+    return vClient;
+}
+
+
+
+void ShowScreenName(string screenName) {
+    cout << "\n=====================================\n";
+    cout << "\t";
+    cout << screenName;
+    cout << "\n=====================================\n";
+}
+
+sClient QucikWithdrawAmount(sClient& Client, int WithdrawAmount) {
+
+    char Answer;
+
+
+    if (WithdrawAmount > Client.AccountBalance) {
+        do {
+            cout << "\n\nThe amount Exceeds thyoure balance,Make another choice.";
+            ContinueQucikWithdraw();
+
+        } while ((WithdrawAmount > Client.AccountBalance));
+
+        cout << "\nAre you sure you want perfrom this transaction? y/n ? ";
+        cin >> Answer;
+        if (Answer == 'y' || Answer == 'Y') {
+            Client.AccountBalance -= WithdrawAmount;
+
+            cout << "\nDone Successfuly. New balance is :  " << Client.AccountBalance << endl;
+
+        }
+
+        return Client;
+    }
+
+
+    else {
+        cout << "\nAre you sure you want perfrom this transaction? y/n ? ";
+        cin >> Answer;
+        if (Answer == 'y' || Answer == 'Y') {
+            Client.AccountBalance -= WithdrawAmount;
+            cout << "\nDone Successfuly. New balance is :  " << Client.AccountBalance << endl;
+        }
+        return Client;
+    }
+}
+sClient NormalWithdrawAmount(sClient& Client, int WithdrawAmount) {
+
+    char Answer;
+
+
+    if (WithdrawAmount > Client.AccountBalance) {
+        do {
+            cout << "\n\nThe amount Exceeds thyoure balance,Make another choice.";
+            ContinueNormalWithdraw();
+
+        } while ((WithdrawAmount > Client.AccountBalance));
+
+        cout << "\nAre you sure you want perfrom this transaction? y/n ? ";
+        cin >> Answer;
+        if (Answer == 'y' || Answer == 'Y') {
+            Client.AccountBalance -= WithdrawAmount;
+
+            cout << "\nDone Successfuly. New balance is :  " << Client.AccountBalance << endl;
+
+        }
+
+        return Client;
+    }
+
+
+    else {
+        cout << "\nAre you sure you want perfrom this transaction? y/n ? ";
+        cin >> Answer;
+        if (Answer == 'y' || Answer == 'Y') {
+            Client.AccountBalance -= WithdrawAmount;
+            cout << "\nDone Successfuly. New balance is :  " << Client.AccountBalance << endl;
+        }
+        return Client;
+    }
+}
+sClient DepositAmount(sClient& Client, int WithdrawAmount) {
+
+   Client.AccountBalance += WithdrawAmount;
+
+   cout << "\nDone Successfuly. New balance is :  " << Client.AccountBalance << endl;
+
+        return Client;
+    
+}
+
+
+
+
+
+
+bool FindClientByAccountNumberAndPinCode(string AccountNumber, string PinCode, sClient& Client)
+{
+
+    vector <sClient> vClient = LoadCleintsDataFromFile(ClientsFileName);
+
+    for (sClient C : vClient)
+    {
+        if (C.AccountNumber == AccountNumber && C.PinCode == PinCode)
+        {
+            Client = C;
+            return true;
+        }
+    }
+    return false;
+}
+
+
+
+
+//
+
+///Screens
+
+//
+// Check Balance Screen
+//
+
+void ShowCheckBalanceScreen() {
+
+
+    vector <sClient> vClients = LoadCleintsDataFromFile(ClientsFileName);
+    int Answer;
+    enQuickWithdrawMenuOptions QuickWithdrawMenu;
+    system("cls");
+    cout << "===========================================\n";
+    cout << "\tCheck Balance Screen\n";
+    cout << "===========================================\n";
+
+    cout << "Your Balance is " << CurrentClient.AccountBalance << endl;
+
+    GoBackToMainMenuMenue();
+
+}
+
+
+//
+// Deposit Screen
+//
+
+void ShowDepositScreen() {
+
+
+    vector <sClient> vClients = LoadCleintsDataFromFile(ClientsFileName);
+    int Answer;
+    enQuickWithdrawMenuOptions QuickWithdrawMenu;
+    system("cls");
+    cout << "===========================================\n";
+    cout << "\tDeposit Screen\n";
+    cout << "===========================================\n";
+
+    do {
+        cout << "Enter a positive Deposite Amount ? ";
+        cin >> Answer;
+        cout << endl;
+    } while (Answer < 0);
+
+    for (sClient& C : vClients)
+    {
+        if (C.AccountNumber == CurrentClient.AccountNumber)
+        {
+            C = DepositAmount(CurrentClient, Answer);
+            break;
+        }
+    }
+    SaveCleintsDataToFile(ClientsFileName, vClients);
+    GoBackToMainMenuMenue();
+
+
+
+}
+
+//
+// Normal Withdraw Screen
+//
+
+void ShowNormalWithdrawScreen() {
+
+
+    vector <sClient> vClients = LoadCleintsDataFromFile(ClientsFileName);
+    int Answer;
+    enQuickWithdrawMenuOptions QuickWithdrawMenu;
+    system("cls");
+    cout << "===========================================\n";
+    cout << "\tNormal Withdraw Screen\n";
+    cout << "===========================================\n";
+   
+    do {
+        cout << "Enter an amount multiple of 5's ? ";
+        cin >> Answer;
+        cout << endl;
+    } while (Answer % 5 != 0);
+
+    for (sClient& C : vClients)
+    {
+        if (C.AccountNumber == CurrentClient.AccountNumber)
+        {
+            C = NormalWithdrawAmount(CurrentClient, Answer);
+            break;
+        }
+    }
+    SaveCleintsDataToFile(ClientsFileName, vClients);
+    GoBackToMainMenuMenue();
+
+
+    
+}
+
+//
+// Quick Withdraw MENUE
+//
+
+void PerfromQuickWithdrawMenueOption(enQuickWithdrawMenuOptions QuickWithdrawMenu) {
+
+    vector <sClient> vClients = LoadCleintsDataFromFile(ClientsFileName);
+
+    switch (QuickWithdrawMenu)
+    {
+    case enQuickWithdrawMenuOptions::Twenty:
+    {
+
+        for (sClient& C : vClients)
+        {
+            if (C.AccountNumber == CurrentClient.AccountNumber)
+            {
+                C = QucikWithdrawAmount(CurrentClient, 20);
+                break;
+            }
+        }
+        SaveCleintsDataToFile(ClientsFileName, vClients);
+        GoBackToMainMenuMenue();
+        break;
+    }
+    case enQuickWithdrawMenuOptions::Fifty:
+    {
+
+
+        for (sClient& C : vClients)
+        {
+            if (C.AccountNumber == CurrentClient.AccountNumber)
+            {
+                C = QucikWithdrawAmount(CurrentClient, 50);
+                break;
+            }
+        }
+        SaveCleintsDataToFile(ClientsFileName, vClients);
+        GoBackToMainMenuMenue();
+        break;
+    }
+    case enQuickWithdrawMenuOptions::OneHundred:
+    {
+
+
+
+        for (sClient& C : vClients)
+        {
+            if (C.AccountNumber == CurrentClient.AccountNumber)
+            {
+                C = QucikWithdrawAmount(CurrentClient, 100);
+                break;
+            }
+        }
+        SaveCleintsDataToFile(ClientsFileName, vClients);
+        GoBackToMainMenuMenue();
+        break;
+    }
+    case enQuickWithdrawMenuOptions::TwoHundred:
+    {
+
+        for (sClient& C : vClients)
+        {
+            if (C.AccountNumber == CurrentClient.AccountNumber)
+            {
+                C = QucikWithdrawAmount(CurrentClient, 200);
+                break;
+            }
+        }
+        SaveCleintsDataToFile(ClientsFileName, vClients);;
+        GoBackToMainMenuMenue();
+        break;
+    }
+    case enQuickWithdrawMenuOptions::FourHundred:
+    {
+
+
+        for (sClient& C : vClients)
+        {
+            if (C.AccountNumber == CurrentClient.AccountNumber)
+            {
+                C = QucikWithdrawAmount(CurrentClient, 400);
+                break;
+            }
+        }
+        SaveCleintsDataToFile(ClientsFileName, vClients);
+
+        GoBackToMainMenuMenue();
+        break;
+    }
+    case enQuickWithdrawMenuOptions::SixHundred:
+    {
+
+        for (sClient& C : vClients)
+        {
+            if (C.AccountNumber == CurrentClient.AccountNumber)
+            {
+                C = QucikWithdrawAmount(CurrentClient, 600);
+                break;
+            }
+        }
+        SaveCleintsDataToFile(ClientsFileName, vClients);
+        break;
+    }
+    case enQuickWithdrawMenuOptions::EightHundred:
+    {
+
+        for (sClient& C : vClients)
+        {
+            if (C.AccountNumber == CurrentClient.AccountNumber)
+            {
+                C = QucikWithdrawAmount(CurrentClient, 800);
+                break;
+            }
+        }
+        SaveCleintsDataToFile(ClientsFileName, vClients);
+        GoBackToMainMenuMenue();
+        break;
+    }
+
+    case enQuickWithdrawMenuOptions::OneThousand:
+    {
+
+        for (sClient& C : vClients)
+        {
+            if (C.AccountNumber == CurrentClient.AccountNumber)
+            {
+                C = QucikWithdrawAmount(CurrentClient, 1000);
+                break;
+            }
+        }
+        SaveCleintsDataToFile(ClientsFileName, vClients);
+        GoBackToMainMenuMenue();
+        break;
+    }
+    case enQuickWithdrawMenuOptions::Exit:
+    {
+
+        GoBackToMainMenuMenue();
+        break;
+    }
+    }
+}
+void ShowQuickWithdrawMenue() {
+
+
+    vector <sClient> vClients = LoadCleintsDataFromFile(ClientsFileName);
+    enQuickWithdrawMenuOptions QuickWithdrawMenu;
+    system("cls");
+    cout << "===========================================\n";
+    cout << "\t\tQucik Withdraw\n";
+    cout << "===========================================\n";
+    cout << "\t[1] 20 \t";
+    cout << "\t[2] 50 \n";
+    cout << "\t[3] 100 \t";
+    cout << "\t[4] 200 \n";
+    cout << "\t[5] 400 \t";
+    cout << "\t[6] 600 \n";
+    cout << "\t[7] 800 \t";
+    cout << "\t[8] 1000 \n";
+    cout << "\t[9] Exit \n";
+
+    cout << "===========================================\n";
+
+    cout << "\nYour Balance is " << CurrentClient.AccountBalance << endl;
+    PerfromQuickWithdrawMenueOption(enQuickWithdrawMenuOptions(ReadQuickWithdrawMenuOption()));
+}
+
+
+    //
+    // MAIN MENUE
+    //
+
+
+    void PerfromATM_MainMenuOption(enATM_MainMenuOptions ATM_MainMenuOptions) {
+        switch (ATM_MainMenuOptions)
+        {
+        case enATM_MainMenuOptions::QuickWithdraw:
+        {
+            system("cls");
+            ShowQuickWithdrawMenue();
+            GoBackToMainMenuMenue();
+            break;
+        }
+        case enATM_MainMenuOptions::NormalWithdraw:
+        {
+            system("cls");
+            ShowNormalWithdrawScreen();
+            GoBackToMainMenuMenue();
+            break;
+        }
+        case enATM_MainMenuOptions::Deposit:
+        {
+            system("cls");
+            ShowDepositScreen();
+            GoBackToMainMenuMenue();
+            break;
+        }
+        case enATM_MainMenuOptions::CheckBalance:
+        {
+            system("cls");
+            ShowCheckBalanceScreen();
+            GoBackToMainMenuMenue();
+            break;
+        }
+        case enATM_MainMenuOptions::Logout:
+        {
+           
+            Login();
+            break;
+        }
+
+
+
+
+
+        }
+    }
+
+    void ShowATM_MainMenuMenue() {
+        enATM_MainMenuOptions ATM_MainMenuOptions;
+        system("cls");
+        cout << "===========================================\n";
+        cout << "\t\tATM_MainMenu Menue Screen\n";
+        cout << "===========================================\n";
+        cout << "\t[1] Quick Withdraw.\n";
+        cout << "\t[2] Normal Withdraw.\n";
+        cout << "\t[3] Deposit.\n";
+        cout << "\t[4] Check Balance.\n";
+        cout << "\t[5] Logout.\n";
+        cout << "===========================================\n";
+        PerfromATM_MainMenuOption(enATM_MainMenuOptions(ReadATM_MainMenuOption()));
+    }
+
+    bool LoadClientInfo(string AccountNumber, string PinCode) {
+
+        if (FindClientByAccountNumberAndPinCode(AccountNumber, PinCode, CurrentClient))
+            return  true;
+        else
+            return false;
+
+    }
+
+    void Login() {
+
+
+        bool LoginFaild = false;
+
+        string AccountNumber, PinCode;
+
+        do {
+
+            system("cls");
+
+            cout << "\n-----------------------------------\n";
+            cout << "\tLogin Screen ";
+            cout << "\n-----------------------------------\n";
+
+
+            if (LoginFaild)
+            {
+                cout << "Invlaid AccountNumber/PinCode!\n";
+            }
+
+            cout << "Enter Account Number? ";
+            cin >> AccountNumber;
+
+            cout << "Enter PinCode? ";
+            cin >> PinCode;
+
+            LoginFaild = !LoadClientInfo(AccountNumber, PinCode);
+
+        } while (LoginFaild);
+
+        ShowATM_MainMenuMenue();
+
+    }
+
+
+
+
+    int main() {
+
+        Login();
+
+        return 0;
+    }
+
+
